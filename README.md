@@ -5,7 +5,7 @@ A small CLI that watches Steam games and tells you when a deep discount lands. I
 ## Features
 
 - Watches any number of games by store URL or appid
-- Notifies only when the discount threshold (default 50%) or your target price is reached
+- Notifies only when the discount threshold (default 70%) or your target price is reached
 - Deduplicates: the same discount (same price and same end date) is announced once
 - Writes a log line on every run, including "no discount"
 - Keeps a price history and the lowest price seen per game
@@ -43,12 +43,14 @@ steam-watch add 2001120
 
 | Command | Description |
 |---|---|
-| `add <url\|appid> [--target 99] [--min-discount 50] [--name "..."]` | Start watching a game |
+| `tui` | Interactive terminal UI |
+| `add <url\|appid> [--target 99] [--min-discount 70] [--name "..."]` | Start watching a game |
 | `remove <appid>` | Stop watching. History is kept |
-| `list [--check]` | List watched games; `--check` fetches live prices |
+| `list [--check]` | Table of games with current price, lowest seen, discount, and end date |
 | `check [--dry-run] [--verify] [--auto]` | Run one check |
 | `history [appid]` | Show price history |
 | `log [--tail 20]` | Show recent log lines |
+| `config [--min-discount N] [--country C] [--language L] [--notify on\|off]` | Show or change settings |
 | `install [--at 21:00]` | Register a daily check |
 | `uninstall` | Remove the daily check |
 | `status` | Show schedule and file paths |
@@ -58,11 +60,27 @@ steam-watch add 2001120
 `check --verify` cross-checks the three data sources.
 `check --auto` stays silent unless a threshold is hit; the scheduler uses this mode.
 
+## Interactive UI
+
+```bash
+steam-watch tui
+```
+
+| Key | Action |
+|---|---|
+| `up` / `down`, `k` / `j` | Select a game |
+| `r` | Refresh prices now |
+| `a` | Add a game by URL or appid |
+| `d` | Remove the selected game |
+| `q` | Quit |
+
+The table shows four facts per game: current price, lowest price ever seen, current discount percent, and the date the discount ends. A row turns red when the discount threshold is reached.
+
 ## How it decides
 
 A game triggers a notification when any of these is true:
 
-1. `discount_percent >= threshold` (default 50%)
+1. `discount_percent >= threshold` (default 70%)
 2. `final_price <= target_price` (optional, per game)
 
 The comparison is done in integer cents:
@@ -97,7 +115,7 @@ The web page parser reads only the `#game_area_purchase` block, skips `freelicen
 Example config:
 
 ```toml
-min_discount = 50
+min_discount = 70
 country = "CN"
 language = "english"
 notify = true

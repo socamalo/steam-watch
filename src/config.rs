@@ -28,7 +28,7 @@ pub struct AppCfg {
 }
 
 fn default_min_discount() -> i32 {
-    50
+    70
 }
 fn default_country() -> String {
     "CN".to_string()
@@ -119,8 +119,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_threshold_is_50() {
-        assert_eq!(Config::default().min_discount, 50);
+    fn default_threshold_is_70() {
+        assert_eq!(Config::default().min_discount, 70);
     }
 
     #[test]

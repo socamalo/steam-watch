@@ -97,46 +97,79 @@ pub fn cmd_list(check: bool) -> Result<()> {
         HashMap::new()
     };
 
+    let last_check = if check {
+        Some("live".to_string())
+    } else {
+        state
+            .apps
+            .values()
+            .filter_map(|s| s.history.last().map(|p| p.ts.clone()))
+            .max()
+            .map(|ts| ts[..16.min(ts.len())].replace('T', " "))
+    };
+
+    match last_check {
+        Some(ts) => println!("Watching {} game(s) · last check {ts}\n", cfg.apps.len()),
+        None => println!("Watching {} game(s)\n", cfg.apps.len()),
+    }
+
     println!(
-        "Watching {} game(s), global threshold {}%",
-        cfg.apps.len(),
-        cfg.min_discount
+        "{:<26} {:>10} {:>10} {:>6}  {:<8}",
+        "Game", "Now", "Lowest", "Off", "Until"
     );
     for app in &cfg.apps {
-        let thr = app.min_discount.unwrap_or(cfg.min_discount);
-        let mut line = format!("  {:<10} {}", app.appid, app.name);
-        if let Some(t) = app.target_price {
-            line.push_str(&format!("  target {t:.2}"));
-        }
-        line.push_str(&format!("  threshold {thr}%"));
-
-        if check {
+        let (final_cents, pct, ends) = if check {
             match batch.get(&app.appid) {
-                Some(p) => {
-                    line.push_str(&format!("  {}", p.final_display()));
-                    if p.discount_pct > 0 {
-                        line.push_str(&format!(" (-{}%)", p.discount_pct));
-                        if let Some(d) = p.days_left(Local::now().timestamp()) {
-                            line.push_str(&format!(" {d}d left"));
-                        }
-                    } else {
-                        line.push_str(" (no discount)");
-                    }
-                }
-                None => line.push_str("  ?"),
+                Some(p) => (p.final_cents, p.discount_pct, p.discount_end),
+                None => (None, 0, None),
             }
-        } else if let Some(st) = state.app(app.appid) {
-            if let Some(p) = st.history.last() {
-                let price = p
-                    .final_cents
-                    .map(|c| format!("¥{:.2}", c as f64 / 100.0))
-                    .unwrap_or_else(|| "?".into());
-                line.push_str(&format!("  last {}", price));
+        } else {
+            match state.app(app.appid).and_then(|s| s.history.last()) {
+                Some(p) => (p.final_cents, p.pct, p.ends),
+                None => (None, 0, None),
             }
-        }
-        println!("{line}");
+        };
+
+        let lowest = state.app(app.appid).and_then(|s| s.lowest);
+        let name = truncate(&app.name, 25);
+        let now = final_cents.map(yuan).unwrap_or_else(|| "-".into());
+        let low = lowest.map(yuan).unwrap_or_else(|| "-".into());
+        let off = if pct > 0 {
+            format!("-{pct}%")
+        } else {
+            "-".into()
+        };
+        let until = ends_label(ends);
+        println!("{name:<26} {now:>10} {low:>10} {off:>6}  {until:<8}");
     }
     Ok(())
+}
+
+fn ends_label(ends: Option<i64>) -> String {
+    let Some(e) = ends else {
+        return "-".into();
+    };
+    if e <= Local::now().timestamp() {
+        return "-".into();
+    }
+    chrono::DateTime::from_timestamp(e, 0)
+        .map(|d| d.with_timezone(&Local).format("%m-%d").to_string())
+        .unwrap_or_else(|| "-".into())
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() <= max {
+        s.to_string()
+    } else {
+        let mut out: String = chars[..max.saturating_sub(1)].iter().collect();
+        out.push('…');
+        out
+    }
+}
+
+fn yuan(cents: i64) -> String {
+    format!("¥{:.2}", cents as f64 / 100.0)
 }
 
 pub fn cmd_check(dry_run: bool, verify: bool, auto: bool) -> Result<()> {
@@ -487,6 +520,45 @@ pub fn cmd_log(tail: usize) -> Result<()> {
         println!("{}", line.split('\t').collect::<Vec<_>>().join("  "));
     }
     println!("\nfull log: {}", logger.path().display());
+    Ok(())
+}
+
+pub fn cmd_config(
+    min_discount: Option<i32>,
+    country: Option<String>,
+    language: Option<String>,
+    notify: Option<bool>,
+) -> Result<()> {
+    let mut cfg = Config::load()?;
+    let changed =
+        min_discount.is_some() || country.is_some() || language.is_some() || notify.is_some();
+
+    if let Some(v) = min_discount {
+        if !(0..=100).contains(&v) {
+            anyhow::bail!("threshold must be between 0 and 100");
+        }
+        cfg.min_discount = v;
+    }
+    if let Some(v) = country {
+        cfg.country = v;
+    }
+    if let Some(v) = language {
+        cfg.language = v;
+    }
+    if let Some(v) = notify {
+        cfg.notify = v;
+    }
+
+    if changed {
+        cfg.save()?;
+    }
+
+    println!("config:       {}", Config::path().display());
+    println!("min_discount: {}%", cfg.min_discount);
+    println!("country:      {}", cfg.country);
+    println!("language:     {}", cfg.language);
+    println!("notify:       {}", if cfg.notify { "on" } else { "off" });
+    println!("apps:         {}", cfg.apps.len());
     Ok(())
 }
 

@@ -7,6 +7,7 @@ mod notify;
 mod schedule;
 mod steam;
 mod store;
+mod tui;
 
 use clap::Parser;
 use cli::{Cli, Cmd};
@@ -21,6 +22,7 @@ fn main() {
 
 fn run(cli: Cli) -> anyhow::Result<()> {
     match cli.cmd {
+        Cmd::Tui => tui::run(),
         Cmd::Add {
             input,
             target,
@@ -36,6 +38,12 @@ fn run(cli: Cli) -> anyhow::Result<()> {
         } => commands::cmd_check(dry_run, verify, auto),
         Cmd::History { appid } => commands::cmd_history(appid),
         Cmd::Log { tail } => commands::cmd_log(tail),
+        Cmd::Config {
+            min_discount,
+            country,
+            language,
+            notify,
+        } => commands::cmd_config(min_discount, country, language, notify),
         Cmd::Install { at } => commands::cmd_install(&at),
         Cmd::Uninstall => commands::cmd_uninstall(),
         Cmd::Status => commands::cmd_status(),

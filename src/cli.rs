@@ -13,6 +13,8 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
+    #[command(about = "Interactive terminal UI")]
+    Tui,
     #[command(about = "Add a game by store URL or appid")]
     Add {
         #[arg(help = "https://store.steampowered.com/app/2001120/ or 2001120")]
@@ -52,6 +54,17 @@ pub enum Cmd {
     Log {
         #[arg(long, default_value_t = 20)]
         tail: usize,
+    },
+    #[command(about = "Show or change settings")]
+    Config {
+        #[arg(long, help = "Default discount threshold percent, 0-100")]
+        min_discount: Option<i32>,
+        #[arg(long, help = "Store region, e.g. CN or US")]
+        country: Option<String>,
+        #[arg(long, help = "Store language, e.g. english")]
+        language: Option<String>,
+        #[arg(long, help = "Send desktop notifications, on or off")]
+        notify: Option<bool>,
     },
     #[command(about = "Register a daily check")]
     Install {
