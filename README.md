@@ -45,7 +45,7 @@ steam-watch add 2001120
 |---|---|
 | `tui` | Interactive terminal UI |
 | `add <url\|appid> [--target 99] [--min-discount 70] [--name "..."]` | Start watching a game |
-| `remove <appid>` | Stop watching. History is kept |
+| `remove <appid> [--purge]` | Stop watching; `--purge` also deletes its history |
 | `list [--check]` | Table of games with current price, lowest seen, discount, and end date |
 | `check [--dry-run] [--verify] [--auto]` | Run one check |
 | `history [appid]` | Show price history |

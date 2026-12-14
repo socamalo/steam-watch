@@ -30,7 +30,11 @@ pub enum Cmd {
         name: Option<String>,
     },
     #[command(about = "Stop watching a game")]
-    Remove { appid: u64 },
+    Remove {
+        appid: u64,
+        #[arg(long, help = "Also delete its price history from state")]
+        purge: bool,
+    },
     #[command(about = "List watched games")]
     List {
         #[arg(long, help = "Also fetch current prices")]

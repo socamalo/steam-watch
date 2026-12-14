@@ -29,7 +29,7 @@ fn run(cli: Cli) -> anyhow::Result<()> {
             min_discount,
             name,
         } => commands::cmd_add(&input, target, min_discount, name),
-        Cmd::Remove { appid } => commands::cmd_remove(appid),
+        Cmd::Remove { appid, purge } => commands::cmd_remove(appid, purge),
         Cmd::List { check } => commands::cmd_list(check),
         Cmd::Check {
             dry_run,

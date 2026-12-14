@@ -67,16 +67,31 @@ fn describe_cfg(a: &AppCfg) -> String {
     parts.join(", ")
 }
 
-pub fn cmd_remove(appid: u64) -> Result<()> {
+pub fn cmd_remove(appid: u64, purge: bool) -> Result<()> {
     let mut cfg = Config::load()?;
-    let before = cfg.apps.len();
+    let watched = cfg.find(appid).is_some();
     cfg.apps.retain(|a| a.appid != appid);
-    if cfg.apps.len() == before {
-        println!("{appid} is not being watched");
-        return Ok(());
+    if watched {
+        cfg.save()?;
     }
-    cfg.save()?;
-    println!("Removed {appid}. History is kept; use `history` to inspect it.");
+
+    let mut history_cleared = false;
+    if purge {
+        let mut state = State::load()?;
+        if state.apps.remove(&appid.to_string()).is_some() {
+            state.save()?;
+            history_cleared = true;
+        }
+    }
+
+    match (watched, history_cleared) {
+        (true, _) => println!("Removed {appid}."),
+        (false, true) => println!("Cleared history for {appid}."),
+        (false, false) => println!("{appid} is not being watched and has no history."),
+    }
+    if watched && !purge {
+        println!("History is kept. Use `remove {appid} --purge` to delete it.");
+    }
     Ok(())
 }
 
