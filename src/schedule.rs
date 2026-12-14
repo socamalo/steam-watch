@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 
-#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
+#[cfg(target_os = "windows")]
 pub const TASK_NAME: &str = "SteamWatch";
 
 #[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]

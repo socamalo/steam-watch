@@ -21,6 +21,7 @@ pub fn send(title: &str, body: &str) -> Result<()> {
     }
 }
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub fn flatten(s: &str) -> String {
     s.replace(['\r', '\n'], " ")
 }
